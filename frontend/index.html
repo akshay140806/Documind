@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DocuMind AI — Enterprise Multimodal Document Intelligence & RAG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Sidebar: Knowledge Base -->
+    <aside class="sidebar">
+      <div class="brand-header">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">DocuMind AI</h1>
+          <span class="brand-badge">Enterprise RAG v1.0</span>
+        </div>
+      </div>
+
+      <div class="sidebar-section-header">
+        <span>Knowledge Repositories</span>
+        <button id="btn-open-upload" class="icon-btn" title="Upload Document">+</button>
+      </div>
+
+      <div id="documents-list" class="documents-list">
+        <div class="doc-loading">Loading indexed documents...</div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="metric-pill">
+          <span class="metric-dot pulse"></span>
+          <span id="system-status-text">Engine Online (Hybrid RRF)</span>
+        </div>
+        <button id="btn-open-analytics" class="btn-secondary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 20V10M12 20V4M6 20v-6"/>
+          </svg>
+          System Analytics
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- Top Navbar -->
+      <header class="top-nav">
+        <div class="nav-left">
+          <div class="rag-mode-selector">
+            <label>Retrieval Mode:</label>
+            <select id="search-mode-select">
+              <option value="hybrid" selected>Hybrid (Dense + BM25 Fusion)</option>
+              <option value="semantic">Dense Semantic (TF-IDF)</option>
+              <option value="keyword">Keyword Lexical (BM25)</option>
+            </select>
+          </div>
+        </div>
+        <div class="nav-right">
+          <div class="stat-badge">
+            <span class="stat-label">Indexed Chunks</span>
+            <span id="stat-total-chunks" class="stat-val">--</span>
+          </div>
+          <div class="stat-badge">
+            <span class="stat-label">p95 Latency</span>
+            <span id="stat-avg-latency" class="stat-val">-- ms</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Chat Stream Container -->
+      <div id="chat-stream" class="chat-stream">
+        <!-- Welcome Hero -->
+        <div class="welcome-card" id="welcome-card">
+          <div class="welcome-icon">🧠</div>
+          <h2>Enterprise Document Intelligence</h2>
+          <p>Ask technical questions across manuals, engineering SOPs, and compliance agreements with exact citations and confidence verification.</p>
+          
+          <div class="quick-prompts-label">Try asking:</div>
+          <div class="quick-prompts-grid">
+            <button class="prompt-pill" data-query="What is the critical acoustic emission threshold for turbofan bearing inspection?">
+              ⚡ Turbofan Bearing Acoustic Limits
+            </button>
+            <button class="prompt-pill" data-query="What is the required response time for Severity 1 incidents in the SLA?">
+              📋 SLA Severity 1 Response Time
+            </button>
+            <button class="prompt-pill" data-query="How does the robotic workcell handle operator approach in the collaborative zone?">
+              🤖 Robotic Collaborative Speed Monitoring
+            </button>
+            <button class="prompt-pill" data-query="What are the emergency shutdown temperature conditions for Stage-2 cooling?">
+              🔥 Emergency Thermal Shutdown Rules
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input Bar -->
+      <div class="input-container">
+        <form id="query-form" class="query-form">
+          <div class="input-wrapper">
+            <input 
+              type="text" 
+              id="query-input" 
+              placeholder="Ask anything about the indexed documents..." 
+              autocomplete="off"
+              required
+            />
+            <button type="submit" id="btn-submit-query" class="btn-send">
+              <span>Query RAG</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </button>
+          </div>
+        </form>
+      </div>
+    </main>
+
+    <!-- Upload Modal -->
+    <div id="upload-modal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Upload Enterprise Document</h3>
+          <button id="btn-close-upload" class="modal-close-btn">&times;</button>
+        </div>
+        <form id="upload-form">
+          <div class="form-group">
+            <label>Document Title</label>
+            <input type="text" id="upload-title" placeholder="e.g., CNC Spindle Safety Manual v2" required>
+          </div>
+          <div class="form-group">
+            <label>Select File (.md, .txt, .pdf)</label>
+            <input type="file" id="upload-file" accept=".md,.txt,.pdf" required>
+          </div>
+          <div class="modal-actions">
+            <button type="button" id="btn-cancel-upload" class="btn-secondary">Cancel</button>
+            <button type="submit" class="btn-primary">Ingest & Vectorize</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Analytics Modal -->
+    <div id="analytics-modal" class="modal-overlay hidden">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h3>⚡ System Telemetry & RAG Analytics</h3>
+          <button id="btn-close-analytics" class="modal-close-btn">&times;</button>
+        </div>
+        <div class="analytics-grid" id="analytics-content">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
